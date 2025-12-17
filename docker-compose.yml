@@ -1,0 +1,48 @@
+
+version: "3.8"
+
+services:
+  gateway:
+    image: nginx
+    volumes:
+      - ./gateway/nginx.conf:/etc/nginx/nginx.conf
+    ports:
+      - "8080:80"
+    depends_on:
+      - alunos
+      - cursos
+
+  alunos:
+    build: ./services/alunos
+    environment:
+      DATABASE_URL: postgresql://postgres:123456@db:5432/escola
+    depends_on:
+      db:
+        condition: service_healthy
+
+  cursos:
+    build: ./services/cursos
+    environment:
+      DATABASE_URL: postgresql://postgres:123456@db:5432/escola
+    depends_on:
+      db:
+        condition: service_healthy
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "8501:8501"
+    depends_on:
+      - gateway
+
+  db:
+    image: postgres
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: 123456
+      POSTGRES_DB: escola
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
